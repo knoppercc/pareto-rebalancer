@@ -16,10 +16,15 @@ A Python script that simulates weekly portfolio rebalancing for cryptocurrency a
 pip install -r requirements.txt
 ```
 
-2. Ensure your data files are in the `data/` directory:
-   - `bitcoin.xlsx - 0.csv`
-   - `ethereum.xlsx - 0.csv`
-   - `solana.xlsx - 0.csv`
+   Required packages:
+   - `PyYAML` - YAML configuration file parsing
+   - `requests` - HTTP requests for downloading data
+   - `pandas` - Excel to CSV conversion
+   - `openpyxl` - Excel file reading
+
+2. The script will automatically download and update data files when needed, but you can also:
+   - Manually update data: `python3 update_data.py`
+   - Check data status: `python3 update_data.py --status`
 
 3. Configure your desired allocations in `config.yaml`
 
@@ -107,6 +112,56 @@ from datetime import datetime
 dt = datetime(2018, 8, 25)  # Year, month, day
 timestamp = int(dt.timestamp())
 print(timestamp)  # 1535173200
+```
+
+## Data Management
+
+### Automatic Updates
+
+The script automatically checks for outdated data files (older than 24 hours) and downloads fresh Excel data, converting it to CSV format from:
+- Bitcoin: https://img.bgstatic.com/multiLang/coinHistory/bitcoin.xlsx
+- Ethereum: https://img.bgstatic.com/multiLang/coinHistory/ethereum.xlsx
+- Solana: https://img.bgstatic.com/multiLang/coinHistory/solana.xlsx
+
+The downloaded Excel files are automatically converted to CSV format for processing.
+
+### Manual Data Updates
+
+Use the standalone data updater:
+
+```bash
+# Update outdated files (>24 hours old)
+python3 update_data.py
+
+# Force update all files
+python3 update_data.py --force
+
+# Check current file status
+python3 update_data.py --status
+
+# Update files older than 12 hours
+python3 update_data.py --max-age 12
+```
+
+### Data Cleanup
+
+Use the cleanup utility to manage data files:
+
+```bash
+# Show data directory summary
+python3 cleanup_data.py --summary
+
+# List all files with details
+python3 cleanup_data.py --list
+
+# Remove old temporary files
+python3 cleanup_data.py --remove-temp
+
+# Remove files older than 48 hours
+python3 cleanup_data.py --remove-old 48
+
+# Clear all data files (with confirmation)
+python3 cleanup_data.py --clear-all
 ```
 
 ## Testing

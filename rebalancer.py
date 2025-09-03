@@ -14,6 +14,10 @@ from pathlib import Path
 import sys
 import locale
 import re
+import requests
+import os
+import time
+import pandas as pd
 
 
 class PortfolioRebalancer:
@@ -22,6 +26,11 @@ class PortfolioRebalancer:
         self.data_dir = Path(data_dir)
         self.price_data = {}
         self.allocations = {}
+        self.data_urls = {
+            'btc': 'https://img.bgstatic.com/multiLang/coinHistory/bitcoin.xlsx',
+            'eth': 'https://img.bgstatic.com/multiLang/coinHistory/ethereum.xlsx',
+            'sol': 'https://img.bgstatic.com/multiLang/coinHistory/solana.xlsx'
+        }
 
     def parse_date(self, date_str):
         """Parse date from various formats and return Unix timestamp"""
@@ -85,6 +94,100 @@ class PortfolioRebalancer:
 
         raise ValueError(f"Unsupported date format: {date_str}. Use @timestamp, YYYY-MM-DD, DD/MM/YYYY, or MM/DD/YYYY")
 
+    def is_file_outdated(self, filepath, max_age_hours=24):
+        """Check if a file is older than max_age_hours"""
+        if not filepath.exists():
+            return True
+
+        file_age = time.time() - filepath.stat().st_mtime
+        max_age_seconds = max_age_hours * 3600
+        return file_age > max_age_seconds
+
+    def download_data_file(self, asset, url):
+        """Download Excel file and convert to CSV for the given asset"""
+        print(f"Downloading {asset.upper()} data from {url}...")
+
+        try:
+            # Create data directory if it doesn't exist
+            self.data_dir.mkdir(exist_ok=True)
+
+            # Download the Excel file
+            response = requests.get(url, timeout=30)
+            response.raise_for_status()
+
+            # Determine the filename based on asset
+            filename_mapping = {
+                'btc': 'bitcoin.xlsx - 0.csv',
+                'eth': 'ethereum.xlsx - 0.csv',
+                'sol': 'solana.xlsx - 0.csv'
+            }
+
+            filename = filename_mapping.get(asset)
+            if not filename:
+                raise ValueError(f"Unknown asset: {asset}")
+
+            csv_filepath = self.data_dir / filename
+
+            # Create a temporary Excel file path
+            temp_excel_path = self.data_dir / f"temp_{asset}.xlsx"
+
+            # Save the Excel file temporarily
+            with open(temp_excel_path, 'wb') as f:
+                f.write(response.content)
+
+            # Convert Excel to CSV using pandas
+            print(f"Converting {asset.upper()} Excel file to CSV...")
+            df = pd.read_excel(temp_excel_path, engine='openpyxl')
+            df.to_csv(csv_filepath, index=False)
+
+            # Clean up temporary Excel file
+            temp_excel_path.unlink()
+
+            print(f"Successfully downloaded and converted {asset.upper()} data to {csv_filepath}")
+            return True
+
+        except requests.RequestException as e:
+            print(f"Error downloading {asset.upper()} data: {e}")
+            return False
+        except pd.errors.EmptyDataError as e:
+            print(f"Error: Downloaded {asset.upper()} file appears to be empty or invalid")
+            return False
+        except Exception as e:
+            print(f"Unexpected error downloading {asset.upper()} data: {e}")
+            return False
+
+    def update_data_files(self):
+        """Update data files if they are outdated"""
+        file_mapping = {
+            'btc': 'bitcoin.xlsx - 0.csv',
+            'eth': 'ethereum.xlsx - 0.csv',
+            'sol': 'solana.xlsx - 0.csv'
+        }
+
+        updated_any = False
+
+        for asset, filename in file_mapping.items():
+            filepath = self.data_dir / filename
+
+            if self.is_file_outdated(filepath):
+                print(f"{asset.upper()} data file is outdated or missing, updating...")
+                url = self.data_urls[asset]
+
+                if self.download_data_file(asset, url):
+                    updated_any = True
+                else:
+                    print(f"Warning: Failed to update {asset.upper()} data file")
+                    if not filepath.exists():
+                        print(f"Error: {filepath} does not exist and could not be downloaded")
+                        return False
+            else:
+                print(f"{asset.upper()} data file is up to date")
+
+        if updated_any:
+            print("Data files updated successfully")
+
+        return True
+
     def load_config(self):
         """Load allocation configuration from YAML file"""
         with open(self.config_path, 'r') as f:
@@ -100,7 +203,12 @@ class PortfolioRebalancer:
             print(f"Warning: Allocations sum to {total}%, not 100%")
 
     def load_price_data(self):
-        """Load price data from CSV files"""
+        """Load price data from CSV files, updating them if necessary"""
+        # First, check and update data files if needed
+        if not self.update_data_files():
+            print("Failed to update data files")
+            sys.exit(1)
+
         file_mapping = {
             'btc': 'bitcoin.xlsx - 0.csv',
             'eth': 'ethereum.xlsx - 0.csv',
@@ -245,6 +353,7 @@ class PortfolioRebalancer:
     def run_simulation(self, initial_value, start_timestamp):
         """Run the full portfolio simulation"""
         self.load_config()
+        print("Checking for data updates...")
         self.load_price_data()
 
         # Initial allocation
