@@ -12,6 +12,8 @@ import yaml
 from datetime import datetime, timedelta
 from pathlib import Path
 import sys
+import locale
+import re
 
 
 class PortfolioRebalancer:
@@ -20,6 +22,68 @@ class PortfolioRebalancer:
         self.data_dir = Path(data_dir)
         self.price_data = {}
         self.allocations = {}
+
+    def parse_date(self, date_str):
+        """Parse date from various formats and return Unix timestamp"""
+        date_str = date_str.strip()
+
+        # Handle epoch timestamp (prefixed with @)
+        if date_str.startswith('@'):
+            try:
+                return int(date_str[1:])
+            except ValueError:
+                raise ValueError(f"Invalid epoch timestamp: {date_str}")
+
+        # Handle YYYY-MM-DD format
+        if re.match(r'^\d{4}-\d{1,2}-\d{1,2}$', date_str):
+            try:
+                dt = datetime.strptime(date_str, '%Y-%m-%d')
+                return int(dt.timestamp())
+            except ValueError:
+                raise ValueError(f"Invalid date format: {date_str}")
+
+        # Handle DD/MM/YYYY and MM/DD/YYYY formats
+        date_parts = re.findall(r'\d+', date_str)
+        if len(date_parts) == 3:
+            part1, part2, part3 = map(int, date_parts)
+
+            # Determine if it's a 2-digit or 4-digit year
+            if part3 < 100:
+                # 2-digit year, assume 20xx if < 50, 19xx if >= 50
+                year = 2000 + part3 if part3 < 50 else 1900 + part3
+            else:
+                year = part3
+
+            # Try to determine locale-based format
+            try:
+                system_locale = locale.getlocale()[0]
+                if system_locale and ('US' in system_locale or 'en_US' in system_locale):
+                    # US format: MM/DD/YYYY
+                    month, day = part1, part2
+                else:
+                    # Most other locales: DD/MM/YYYY
+                    day, month = part1, part2
+            except:
+                # Default to DD/MM/YYYY if locale detection fails
+                day, month = part1, part2
+
+            # Validate and swap if necessary
+            if month > 12 and day <= 12:
+                # month > 12 means it must be DD/MM format
+                day, month = month, day
+            elif day > 12 and month <= 12:
+                # day > 12 means it must be MM/DD format
+                pass  # already correct
+            elif month > 12 and day > 12:
+                raise ValueError(f"Invalid date: {date_str} (both day and month > 12)")
+
+            try:
+                dt = datetime(year, month, day)
+                return int(dt.timestamp())
+            except ValueError as e:
+                raise ValueError(f"Invalid date: {date_str} - {str(e)}")
+
+        raise ValueError(f"Unsupported date format: {date_str}. Use @timestamp, YYYY-MM-DD, DD/MM/YYYY, or MM/DD/YYYY")
 
     def load_config(self):
         """Load allocation configuration from YAML file"""
@@ -214,16 +278,33 @@ class PortfolioRebalancer:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Portfolio Rebalancing Simulation')
+    parser = argparse.ArgumentParser(
+        description='Portfolio Rebalancing Simulation',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Date format examples:
+  @1535173200        Unix timestamp (seconds since epoch)
+  2018-08-25         YYYY-MM-DD format
+  25/08/2018         DD/MM/YYYY format (most locales)
+  08/25/2018         MM/DD/YYYY format (US locale)
+  25/08/18           DD/MM/YY format (2-digit year)
+  08/25/18           MM/DD/YY format (2-digit year)
+        """)
     parser.add_argument('initial_value', type=float,
                        help='Initial portfolio value in USD')
-    parser.add_argument('start_date', type=int,
-                       help='Start date as Unix timestamp (seconds since epoch)')
+    parser.add_argument('start_date', type=str,
+                       help='Start date in various formats (see examples below)')
 
     args = parser.parse_args()
 
     rebalancer = PortfolioRebalancer()
-    rebalancer.run_simulation(args.initial_value, args.start_date)
+
+    try:
+        start_timestamp = rebalancer.parse_date(args.start_date)
+        rebalancer.run_simulation(args.initial_value, start_timestamp)
+    except ValueError as e:
+        print(f"Error parsing date: {e}")
+        sys.exit(1)
 
 
 if __name__ == '__main__':

@@ -26,19 +26,35 @@ pip install -r requirements.txt
 ## Usage
 
 ```bash
-python3 rebalancer.py <initial_value> <start_date_unix_timestamp>
+python3 rebalancer.py <initial_value> <start_date>
 ```
 
 ### Arguments
 
 - `initial_value`: Starting portfolio value in USD (e.g., 10000)
-- `start_date_unix_timestamp`: Start date as Unix timestamp in seconds since epoch
+- `start_date`: Start date in various formats (see examples below)
 
-### Example
+### Date Format Options
+
+The script accepts dates in multiple formats:
+
+- **Unix timestamp**: Prefix with `@` (e.g., `@1535173200`)
+- **ISO format**: `YYYY-MM-DD` (e.g., `2018-08-25`)
+- **DD/MM/YYYY**: Day/Month/Year format (e.g., `25/08/2018`)
+- **MM/DD/YYYY**: Month/Day/Year format (US locale, e.g., `08/25/2018`)
+- **2-digit years**: Also supported (e.g., `25/08/18` or `08/25/18`)
+
+The script automatically detects your system locale to distinguish between DD/MM and MM/DD formats. When ambiguous, it uses intelligent parsing (e.g., if day > 12, assumes DD/MM format).
+
+### Examples
 
 ```bash
-# Start with $10,000 on August 25, 2018
-python3 rebalancer.py 10000 1535173200
+# Start with $10,000 on August 25, 2018 (different formats)
+python3 rebalancer.py 10000 @1535173200    # Unix timestamp
+python3 rebalancer.py 10000 2018-08-25     # ISO format
+python3 rebalancer.py 10000 25/08/2018     # DD/MM/YYYY
+python3 rebalancer.py 10000 08/25/2018     # MM/DD/YYYY (US)
+python3 rebalancer.py 10000 25/08/18       # 2-digit year
 ```
 
 ## Configuration
@@ -75,9 +91,16 @@ CSV files should contain the following columns:
 - `priceClose`: Closing price in USD
 - Other columns are ignored
 
-## Converting Dates to Unix Timestamps
+## Date Format Notes
 
-You can use online converters or Python:
+- **Locale Detection**: The script uses your system locale to distinguish between DD/MM and MM/DD formats
+- **Ambiguous Dates**: When a date could be interpreted either way (e.g., `01/02/2018`), the script uses locale-based parsing
+- **Error Handling**: Clear error messages are provided for invalid or ambiguous dates
+- **2-digit Years**: Years 00-49 are interpreted as 20xx, years 50-99 as 19xx
+
+### Converting Dates Manually
+
+If you need to convert dates to Unix timestamps manually:
 
 ```python
 from datetime import datetime
@@ -85,3 +108,22 @@ dt = datetime(2018, 8, 25)  # Year, month, day
 timestamp = int(dt.timestamp())
 print(timestamp)  # 1535173200
 ```
+
+## Testing
+
+A test script is provided to demonstrate the flexible date parsing:
+
+```bash
+python3 test_dates.py
+```
+
+This script shows:
+- How different date formats resolve to the same timestamp
+- Error handling for invalid dates
+- Usage examples for all supported formats
+
+The test confirms that all these date formats work correctly:
+- `@1535173200` (Unix timestamp)
+- `2018-08-25` (ISO format)
+- `25/08/2018` and `08/25/2018` (DD/MM or MM/DD)
+- `25/08/18` and `08/25/18` (2-digit years)
