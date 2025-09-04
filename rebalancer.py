@@ -193,14 +193,47 @@ class PortfolioRebalancer:
         with open(self.config_path, 'r') as f:
             config = yaml.safe_load(f)
 
-        total = 0
-        for asset, percentage in config['allocations'].items():
-            pct = float(percentage)
-            self.allocations[asset] = pct / 100.0  # Convert to decimal
-            total += pct
+        # Check if cash is explicitly set
+        has_explicit_cash = 'cash' in config['allocations']
 
-        if abs(total - 100.0) > 0.01:  # Allow small floating point errors
-            print(f"Warning: Allocations sum to {total}%, not 100%")
+        if has_explicit_cash:
+            # If cash is explicitly set, validate total doesn't exceed 100%
+            total = 0
+            for asset, percentage in config['allocations'].items():
+                pct = float(percentage)
+                self.allocations[asset] = pct / 100.0  # Convert to decimal
+                total += pct
+
+            if total > 100.0:
+                print(f"Error: Asset allocations sum to {total}%, which exceeds 100%")
+                sys.exit(1)
+        else:
+            # Calculate total percentage for non-cash assets
+            total = 0
+            crypto_allocations = {}
+
+            for asset, percentage in config['allocations'].items():
+                pct = float(percentage)
+                crypto_allocations[asset] = pct
+                total += pct
+
+            # Validate total percentage
+            if total > 100.0:
+                print(f"Error: Asset allocations sum to {total}%, which exceeds 100%")
+                sys.exit(1)
+
+            # Set crypto allocations
+            for asset, pct in crypto_allocations.items():
+                self.allocations[asset] = pct / 100.0  # Convert to decimal
+
+            # Auto-allocate remaining percentage to cash
+            cash_percentage = 100.0 - total
+            if cash_percentage > 0:
+                self.allocations['cash'] = cash_percentage / 100.0
+                print(f"Info: Automatically allocating {cash_percentage:.1f}% to cash")
+            else:
+                # If total is exactly 100%, no cash allocation
+                self.allocations['cash'] = 0.0
 
     def load_price_data(self):
         """Load price data from CSV files, updating them if necessary"""

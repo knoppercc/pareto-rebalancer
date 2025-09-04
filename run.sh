@@ -50,8 +50,12 @@ show_usage() {
     echo "  $0 update-data --force      # Force update all files"
     echo "  $0 update-data --status     # Check data file status"
     echo
-    echo -e "${BLUE}Utilities:${NC}"
+    echo -e "${BLUE}Testing:${NC}"
     echo "  $0 test-dates               # Test date parsing"
+    echo "  $0 test-allocations         # Test allocation logic"
+    echo "  $0 test-all                 # Run all tests"
+    echo
+    echo -e "${BLUE}Utilities:${NC}"
     echo "  $0 cleanup --summary        # Show data directory summary"
     echo "  $0 cleanup --list          # List all data files"
     echo "  $0 cleanup --remove-temp   # Remove temporary files"
@@ -80,9 +84,23 @@ case "${1:-}" in
         python update_data.py "$@"
         ;;
 
-    "test-dates"|"test")
+    "test-dates")
         echo -e "${GREEN}Running date format tests...${NC}"
         python test_dates.py
+        ;;
+
+    "test-allocations")
+        echo -e "${GREEN}Running allocation tests...${NC}"
+        python test_allocations.py
+        ;;
+
+    "test-all"|"test")
+        echo -e "${GREEN}Running all tests...${NC}"
+        echo -e "${BLUE}=== Date Format Tests ===${NC}"
+        python test_dates.py
+        echo
+        echo -e "${BLUE}=== Allocation Tests ===${NC}"
+        python test_allocations.py
         ;;
 
     "cleanup"|"clean")

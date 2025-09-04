@@ -2,6 +2,8 @@
 """
 Test script to demonstrate different date formats supported by the portfolio rebalancer.
 This script shows how the same date (August 25, 2018) can be specified in various formats.
+
+For allocation testing (automatic cash allocation, validation, etc.), run test_allocations.py
 """
 
 import sys
@@ -94,10 +96,13 @@ def show_usage_examples():
 
     print("\nNote: The script automatically detects your system locale to distinguish")
     print("between DD/MM and MM/DD formats when the date is ambiguous.")
+    print("\nFor testing allocation functionality (automatic cash allocation,")
+    print("validation, etc.), run: python3 test_allocations.py")
 
 if __name__ == "__main__":
     print("Portfolio Rebalancer - Date Format Testing")
-    print("This script demonstrates the flexible date parsing capabilities.\n")
+    print("This script demonstrates the flexible date parsing capabilities.")
+    print("For allocation testing, see test_allocations.py\n")
 
     try:
         test_date_formats()

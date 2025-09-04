@@ -2,6 +2,8 @@
 
 A Python script that simulates weekly portfolio rebalancing for cryptocurrency assets (BTC, ETH, SOL) and cash based on configured target allocations.
 
+Vibe coded with Zed & Claude Sonnet 4.
+
 ## Features
 
 - Reads historical price data from CSV files
@@ -39,7 +41,8 @@ pip install -r requirements.txt
    - Data is considered outdated after 24 hours
 
 4. **Configuration:**
-   - Configure your desired allocations in `config.yaml`
+   - Configure your desired crypto asset allocations in `config.yaml`
+   - Cash allocation is handled automatically (see Configuration section)
 
 ## Usage
 
@@ -108,29 +111,41 @@ python3 rebalancer.py 10000 25/08/18       # 2-digit year
 
 ## Configuration
 
-Edit `config.yaml` to set your desired asset allocations:
+Edit `config.yaml` to set your desired crypto asset allocations:
 
 ```yaml
 allocations:
   btc: "38.4"    # Bitcoin percentage
-  eth: "20.1"    # Ethereum percentage  
+  eth: "20.1"    # Ethereum percentage
   sol: "10.5"    # Solana percentage
-  cash: "30.9"   # Cash percentage
 ```
 
-Note: Percentages should sum to approximately 100%.
+### Allocation Rules
+
+- **Cash is automatically allocated**: The remainder after crypto allocations is automatically assigned to cash
+- **Total must not exceed 100%**: If crypto allocations exceed 100%, the script will exit with an error
+- **Example**: If crypto assets total 69%, cash will automatically be allocated 31%
+
+### Validation
+
+- ✅ **< 100%**: Remaining percentage automatically allocated to cash (displays info message)
+- ✅ **= 100%**: Cash allocation set to 0%
+- ❌ **> 100%**: Script exits with error message
+
+You no longer need to manually specify cash allocation - it's calculated automatically!
 
 ## Output
 
-The script outputs one line per week showing:
+The script first shows an info message about automatic cash allocation, then outputs one line per week showing:
 - Date and action (INITIAL/REBALANCE)
 - Total portfolio value
 - For each asset: number of coins held, USD value, and percentage of portfolio
 
 Example output:
 ```
-INITIAL 2018-08-25 | Total: $9,990.00 | BTC: 0.567779 coins, $3,840.00 (38.4%) | ETH: 7.187659 coins, $2,010.00 (20.1%) | SOL: 1351.666944 coins, $1,050.00 (10.5%) | CASH: $3,090.00 (30.9%)
-REBALANCE 2018-09-01 | Total: $10,336.64 | BTC: 0.552357 coins, $3,973.24 (38.4%) | ETH: 7.041843 coins, $2,079.74 (20.1%) | SOL: 1398.568369 coins, $1,086.43 (10.5%) | CASH: $3,197.22 (30.9%)
+Info: Automatically allocating 31.0% to cash
+INITIAL 2018-08-25 | Total: $9,990.00 | BTC: 0.567779 coins, $3,840.00 (38.4%) | ETH: 7.187659 coins, $2,010.00 (20.1%) | SOL: 1351.666944 coins, $1,050.00 (10.5%) | CASH: $3,090.00 (31.0%)
+REBALANCE 2018-09-01 | Total: $10,336.64 | BTC: 0.552357 coins, $3,973.24 (38.4%) | ETH: 7.041843 coins, $2,079.74 (20.1%) | SOL: 1398.568369 coins, $1,086.43 (10.5%) | CASH: $3,197.22 (31.0%)
 ```
 
 ## Data Format
@@ -206,6 +221,21 @@ python3 cleanup_data.py --clear-all   # Clear all data files (with confirmation)
 
 ## Testing
 
+### All Tests
+
+Run all tests at once:
+
+```bash
+# Using run.sh (recommended)
+./run.sh test-all
+
+# Direct Python usage (after activating venv)
+python3 test_dates.py
+python3 test_allocations.py
+```
+
+### Date Format Testing
+
 A test script is provided to demonstrate the flexible date parsing:
 
 ```bash
@@ -226,6 +256,28 @@ The test confirms that all these date formats work correctly:
 - `2018-08-25` (ISO format)
 - `25/08/2018` and `08/25/2018` (DD/MM or MM/DD)
 - `25/08/18` and `08/25/18` (2-digit years)
+
+### Allocation Testing
+
+Comprehensive tests for the automatic cash allocation and validation features:
+
+```bash
+# Using run.sh (recommended)
+./run.sh test-allocations
+
+# Direct Python usage (after activating venv)
+python3 test_allocations.py
+```
+
+This script tests:
+- ✅ **Automatic cash allocation** when crypto assets < 100%
+- ✅ **Zero cash allocation** when crypto assets = 100% 
+- ✅ **Error handling** when crypto assets > 100%
+- ✅ **Edge cases** (small percentages, decimal precision)
+- ✅ **Backward compatibility** with explicit cash allocation
+- ✅ **Validation** of explicit allocations exceeding 100%
+
+The allocation tests ensure that the new automatic cash allocation feature works correctly in all scenarios.
 
 ## Virtual Environment
 
