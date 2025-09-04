@@ -11,8 +11,19 @@ A Python script that simulates weekly portfolio rebalancing for cryptocurrency a
 
 ## Setup
 
-1. Install dependencies:
+1. **Virtual Environment (Recommended):**
 ```bash
+# Virtual environment is already set up in venv/
+# Use the run script for easy execution:
+./run.sh help
+```
+
+2. **Manual Installation (Alternative):**
+```bash
+# Activate virtual environment
+source venv/bin/activate
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
@@ -22,15 +33,41 @@ pip install -r requirements.txt
    - `pandas` - Excel to CSV conversion
    - `openpyxl` - Excel file reading
 
-2. The script will automatically download and update data files when needed, but you can also:
-   - Manually update data: `python3 update_data.py`
-   - Check data status: `python3 update_data.py --status`
+3. **Data Management:**
+   - The script will automatically download and update data files when needed
+   - Files are fetched from Excel sources and converted to CSV automatically
+   - Data is considered outdated after 24 hours
 
-3. Configure your desired allocations in `config.yaml`
+4. **Configuration:**
+   - Configure your desired allocations in `config.yaml`
 
 ## Usage
 
+### Quick Start (Recommended)
+
+Use the `run.sh` script for simplified execution:
+
 ```bash
+# Run portfolio rebalancer
+./run.sh rebalance 10000 2018-08-25
+
+# Update data files
+./run.sh update-data --status
+
+# Test date parsing
+./run.sh test-dates
+
+# Show all options
+./run.sh help
+```
+
+### Direct Python Usage
+
+```bash
+# Activate virtual environment first
+source venv/bin/activate
+
+# Then run scripts directly
 python3 rebalancer.py <initial_value> <start_date>
 ```
 
@@ -54,7 +91,14 @@ The script automatically detects your system locale to distinguish between DD/MM
 ### Examples
 
 ```bash
-# Start with $10,000 on August 25, 2018 (different formats)
+# Using run.sh (recommended)
+./run.sh rebalance 10000 @1535173200    # Unix timestamp
+./run.sh rebalance 10000 2018-08-25     # ISO format
+./run.sh rebalance 10000 25/08/2018     # DD/MM/YYYY
+./run.sh rebalance 10000 08/25/2018     # MM/DD/YYYY (US)
+./run.sh rebalance 10000 25/08/18       # 2-digit year
+
+# Direct Python usage (after activating venv)
 python3 rebalancer.py 10000 @1535173200    # Unix timestamp
 python3 rebalancer.py 10000 2018-08-25     # ISO format
 python3 rebalancer.py 10000 25/08/2018     # DD/MM/YYYY
@@ -130,17 +174,16 @@ The downloaded Excel files are automatically converted to CSV format for process
 Use the standalone data updater:
 
 ```bash
-# Update outdated files (>24 hours old)
-python3 update_data.py
+# Using run.sh (recommended)
+./run.sh update-data              # Update outdated files
+./run.sh update-data --force      # Force update all files
+./run.sh update-data --status     # Check file status
 
-# Force update all files
-python3 update_data.py --force
-
-# Check current file status
-python3 update_data.py --status
-
-# Update files older than 12 hours
-python3 update_data.py --max-age 12
+# Direct Python usage (after activating venv)
+python3 update_data.py            # Update outdated files
+python3 update_data.py --force    # Force update all files
+python3 update_data.py --status   # Check file status
+python3 update_data.py --max-age 12  # Update files older than 12 hours
 ```
 
 ### Data Cleanup
@@ -148,20 +191,17 @@ python3 update_data.py --max-age 12
 Use the cleanup utility to manage data files:
 
 ```bash
-# Show data directory summary
-python3 cleanup_data.py --summary
+# Using run.sh (recommended)
+./run.sh cleanup --summary        # Show data directory summary
+./run.sh cleanup --list          # List all files with details
+./run.sh cleanup --remove-temp   # Remove temporary files
 
-# List all files with details
-python3 cleanup_data.py --list
-
-# Remove old temporary files
-python3 cleanup_data.py --remove-temp
-
-# Remove files older than 48 hours
-python3 cleanup_data.py --remove-old 48
-
-# Clear all data files (with confirmation)
-python3 cleanup_data.py --clear-all
+# Direct Python usage (after activating venv)
+python3 cleanup_data.py --summary     # Show data directory summary
+python3 cleanup_data.py --list        # List all files with details
+python3 cleanup_data.py --remove-temp # Remove old temporary files
+python3 cleanup_data.py --remove-old 48  # Remove files older than 48 hours
+python3 cleanup_data.py --clear-all   # Clear all data files (with confirmation)
 ```
 
 ## Testing
@@ -169,6 +209,10 @@ python3 cleanup_data.py --clear-all
 A test script is provided to demonstrate the flexible date parsing:
 
 ```bash
+# Using run.sh (recommended)
+./run.sh test-dates
+
+# Direct Python usage (after activating venv)
 python3 test_dates.py
 ```
 
@@ -182,3 +226,23 @@ The test confirms that all these date formats work correctly:
 - `2018-08-25` (ISO format)
 - `25/08/2018` and `08/25/2018` (DD/MM or MM/DD)
 - `25/08/18` and `08/25/18` (2-digit years)
+
+## Virtual Environment
+
+The project uses a Python virtual environment located in `venv/`. The `run.sh` script automatically:
+- Activates the virtual environment
+- Installs dependencies if needed
+- Runs the requested command
+
+### Manual Virtual Environment Management
+
+```bash
+# Activate virtual environment
+source venv/bin/activate
+
+# Install/update dependencies
+pip install -r requirements.txt
+
+# Deactivate when done
+deactivate
+```
